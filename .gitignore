@@ -2,5 +2,8 @@
 __pycache__/
 .env*
 models/
+build/
+dist/
+*.egg-info/
 
 benchmark/*.wav

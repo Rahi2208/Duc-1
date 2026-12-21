@@ -2,7 +2,7 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
-from duc import run, RATE, MAX, LIMIT
+from duc_model.pipeline import run, RATE, MAX, LIMIT
 
 RAW = " Kirim ke [kurang terdengar]. "
 
@@ -88,7 +88,7 @@ class Tests(unittest.TestCase):
         import json
         from unittest.mock import patch
         parts = [dict(text=RAW, audio_start_ms=20, audio_end_ms=800)]
-        with patch.dict("os.environ", CLASSAI_API_KEY="dummy"), patch("duc.requests.post") as post:
+        with patch.dict("os.environ", CLASSAI_API_KEY="dummy"), patch("duc_model.pipeline.requests.post") as post:
             message = dict(content=json.dumps(good()))
             post.return_value.json.return_value = dict(choices=[dict(finish_reason="stop", message=message)])
             out = run(self.path, stt=lambda _: parts)
@@ -102,7 +102,7 @@ class Tests(unittest.TestCase):
 
     def test_modal(self):
         from unittest.mock import patch
-        import duc
+        from duc_model import pipeline as duc
         with patch.object(duc, "DEVICE", "modal"), patch("modal.Function.from_name") as lookup:
             lookup.return_value.remote.return_value = []
             self.assertEqual(run(self.path)["status"], "no_speech")

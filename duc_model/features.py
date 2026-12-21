@@ -63,7 +63,9 @@ def diarize(data, parts):
     import io
     import sherpa_onnx as so
     from faster_whisper.audio import decode_audio
-    root = Path(__file__).parent / "models"
+    from .local_models import MODELS_DIR
+
+    root = MODELS_DIR
     seg, emb = (root / f"{name}.onnx" for name in ("segmentation", "embedding"))
     if not (seg.is_file() and emb.is_file()):
         raise FileNotFoundError("models/*.onnx")

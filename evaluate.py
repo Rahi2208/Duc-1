@@ -4,8 +4,7 @@ import json
 import time
 from collections import defaultdict
 from pathlib import Path
-import duc
-import local_models
+from duc_model import local_models, pipeline as duc
 
 
 def errors(ref, text):

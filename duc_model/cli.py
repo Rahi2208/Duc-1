@@ -1,0 +1,22 @@
+"""Command line entry point for local transcription."""
+
+import argparse
+import json
+
+from . import transcribe
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Transcribe and clean one audio file on CPU.")
+    parser.add_argument("audio")
+    parser.add_argument("--language", help="Language hint, for example id or en. Omit for auto-detection.")
+    parser.add_argument("--model", default="tiny", help="Faster-Whisper model name or local directory.")
+    parser.add_argument("--no-download", action="store_true", help="Use only locally cached model weights.")
+    parser.add_argument("--denoise", action="store_true")
+    args = parser.parse_args()
+    result = transcribe(
+        args.audio, language=args.language, model=args.model, download=not args.no_download,
+        denoise=args.denoise,
+    )
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return int(result["status"] != "ok")

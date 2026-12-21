@@ -1,7 +1,7 @@
 """Run cleanup directly on a raw transcript."""
 import argparse
 import json
-import duc
+from duc_model import pipeline as duc
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
