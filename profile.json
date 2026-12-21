@@ -1,0 +1,7 @@
+{
+  "dictionary": {"class ai": "ClassAI", "g mail": "Gmail"},
+  "style": "natural",
+  "punctuation": true,
+  "remove_fillers": true,
+  "smart_correction": true
+}

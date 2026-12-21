@@ -1,0 +1,17 @@
+[
+  {
+    "raw_transcript": "Eee, open Excel, eh Gmail, and send chat to Rona, I mean LeBron.",
+    "clean_text": "buka gmail, send chat to lebron",
+    "review_items": []
+  },
+  {
+    "raw_transcript": "Mungkin Excel atau Gmail, gue belum yakin.",
+    "clean_text": "Mungkin Excel atau Gmail, gue belum yakin.",
+    "review_items": []
+  },
+  {
+    "raw_transcript": "Jangan kirim kode 007 dari Jakarta ke Bandung sebelum Jumat depan.",
+    "clean_text": "Jangan kirim kode 007 dari Jakarta ke Bandung sebelum Jumat depan.",
+    "review_items": []
+  }
+]

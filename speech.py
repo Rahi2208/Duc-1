@@ -1,0 +1,41 @@
+"""Shared CPU and Modal transcription with Silero VAD and original audio times."""
+from functools import lru_cache
+import io
+import math
+from pathlib import Path
+
+
+@lru_cache(maxsize=1)
+def load_model(name, device, offline=False):
+    from faster_whisper import WhisperModel
+    if offline:
+        from faster_whisper.utils import download_model
+        if not Path(name).is_dir():
+            name = download_model(name, local_files_only=True)
+        if not (Path(name) / "tokenizer.json").is_file():
+            raise FileNotFoundError("tokenizer.json")
+    return WhisperModel(name, local_files_only=offline, device=device, cpu_threads=3,
+                        compute_type="float16" if device == "cuda" else "int8")
+
+
+def recognize(data, name, device, offline=False, words=False, task="transcribe", language=None):
+    from faster_whisper.audio import decode_audio
+    samples = decode_audio(io.BytesIO(data), sampling_rate=16000)
+    segments, _ = load_model(name, device, offline).transcribe(
+        samples, task=task, language=language, word_timestamps=words, beam_size=1 if offline else 5, condition_on_previous_text=False,
+        vad_filter=True, vad_parameters={"min_speech_duration_ms": 80,
+                                         "min_silence_duration_ms": 500})
+    parts = []
+    previous = 0
+    for s in segments:
+        if not (math.isfinite(s.start) and math.isfinite(s.end)):
+            raise ValueError("segment")
+        start, end = round(s.start * 1000), round(s.end * 1000)
+        if not previous <= start < end <= math.ceil(len(samples)/16):
+            raise ValueError("segment time")
+        parts.append(dict(text=s.text, audio_start_ms=start, audio_end_ms=end))
+        if words and s.words:
+            parts[-1]["words"] = [dict(text=w.word, audio_start_ms=round(w.start*1000),
+                                      audio_end_ms=round(w.end*1000)) for w in s.words]
+        previous = start
+    return parts
