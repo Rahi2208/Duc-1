@@ -33,15 +33,17 @@ def recognize(data, name, device, offline=False, words=False, task="transcribe",
                                          "min_silence_duration_ms": 500})
     parts = []
     previous = 0
+    # Whisper can round times past the end of clips cut off mid-speech.
+    limit = math.ceil(len(samples)/16)
     for s in segments:
         if not (math.isfinite(s.start) and math.isfinite(s.end)):
             raise ValueError("segment")
-        start, end = round(s.start * 1000), round(s.end * 1000)
-        if not previous <= start < end <= math.ceil(len(samples)/16):
+        start, end = min(round(s.start * 1000), limit - 1), min(round(s.end * 1000), limit)
+        if not previous <= start < end:
             raise ValueError("segment time")
         parts.append(dict(text=s.text, audio_start_ms=start, audio_end_ms=end))
         if words and s.words:
-            parts[-1]["words"] = [dict(text=w.word, audio_start_ms=round(w.start*1000),
-                                      audio_end_ms=round(w.end*1000)) for w in s.words]
+            parts[-1]["words"] = [dict(text=w.word, audio_start_ms=min(round(w.start*1000), limit),
+                                      audio_end_ms=min(round(w.end*1000), limit)) for w in s.words]
         previous = start
     return parts
