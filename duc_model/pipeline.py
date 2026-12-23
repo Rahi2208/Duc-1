@@ -11,9 +11,10 @@ import wave
 import numpy as np
 import requests
 from . import features, local_models
+from .speech import DEFAULT_MODEL
 
 DEVICE = os.getenv("DUC_DEVICE", "cpu")
-STT = "large-v3" if DEVICE == "modal" else os.getenv("DUC_STT", "tiny" if DEVICE == "cpu" else "large-v3")
+STT = "large-v3" if DEVICE == "modal" else os.getenv("DUC_STT", DEFAULT_MODEL if DEVICE == "cpu" else "large-v3")
 CLEAN = os.getenv("DUC_CLEAN", "gemini-3.5-flash-lite")
 PROMPT = Path(__file__).with_name("cleanup.v1.txt").read_text(encoding="utf-8")
 FORMATS = "flac mp3 mp4 mpeg mpga m4a ogg wav webm".split()
@@ -83,7 +84,7 @@ def post(endpoint, **kwargs):
 def transcribe(audio, offline=False, words=False, task="transcribe", language=None):
     if offline:
         from .speech import recognize
-        return recognize(audio[1], os.getenv("DUC_STT", "tiny"), "cpu", True, words, task, language)
+        return recognize(audio[1], os.getenv("DUC_STT", DEFAULT_MODEL), "cpu", True, words, task, language)
     if DEVICE == "modal":
         import modal
         fn = modal.Function.from_name("duc-v1", "recognize_large")

@@ -5,6 +5,8 @@ import math
 import re
 from pathlib import Path
 
+DEFAULT_MODEL = "medium"
+
 
 @lru_cache(maxsize=1)
 def load_model(name, device, offline=False, *, allow_download=False):

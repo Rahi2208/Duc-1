@@ -15,6 +15,7 @@ import numpy as np
 
 from .formatters import SPECS
 from .session import Session
+from .speech import DEFAULT_MODEL
 
 
 def utterances(stream):
@@ -146,7 +147,7 @@ def main():
     parser.add_argument("--beam-search", action="store_true", help="Try three decoding candidates at temperature zero.")
     parser.add_argument("--denoise", action="store_true")
     parser.add_argument("--term", action="append", help="Repeatable name or technical term hint.")
-    parser.add_argument("--model", default="tiny")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--no-download", action="store_true")
     parser.add_argument("--classai", action="store_true", help="Send text to the configured ClassAI formatter")
     args = parser.parse_args()

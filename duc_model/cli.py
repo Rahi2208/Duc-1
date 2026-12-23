@@ -4,13 +4,14 @@ import argparse
 import json
 
 from . import transcribe
+from .speech import DEFAULT_MODEL
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Transcribe and clean one audio file on CPU.")
     parser.add_argument("audio")
     parser.add_argument("--language", help="Language hint, for example id, en or mixed. Omit for auto-detection.")
-    parser.add_argument("--model", default="tiny", help="Faster-Whisper model name or local directory.")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="Faster-Whisper model name or local directory.")
     parser.add_argument("--no-download", action="store_true", help="Use only locally cached model weights.")
     parser.add_argument("--beam-search", action="store_true", help="Try three decoding candidates at temperature zero.")
     parser.add_argument("--denoise", action="store_true")

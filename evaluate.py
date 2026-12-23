@@ -5,6 +5,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 from duc_model import local_models, pipeline as duc, transcribe
+from duc_model.speech import DEFAULT_MODEL
 from duc_model.metrics import measure, distance, compare_noise, validate_manifest
 
 
@@ -59,7 +60,7 @@ def evaluate(rows, original=False, offline=False, *, local_cleanup=False, denois
                 hint = language
                 if language == "labels":
                     hint = case["language"] if case["language"] in ("id", "en", "mixed") else None
-                out = transcribe(case["audio"], language=hint, model=duc.os.getenv("DUC_STT", "tiny"),
+                out = transcribe(case["audio"], language=hint, model=duc.os.getenv("DUC_STT", DEFAULT_MODEL),
                                  denoise=denoise, download=False, beam_search=beam_search)
             else:
                 out = duc.run(case["audio"], original=original, offline=offline,
@@ -87,7 +88,7 @@ def evaluate(rows, original=False, offline=False, *, local_cleanup=False, denois
     if local_model is not None:
         device, model = "whisper.cpp", local_models.MODELS[local_model]["name"]
     elif offline:
-        model = duc.os.getenv("DUC_STT", "tiny")
+        model = duc.os.getenv("DUC_STT", DEFAULT_MODEL)
     elif device == "modal":
         model = "large-v3"
     else:

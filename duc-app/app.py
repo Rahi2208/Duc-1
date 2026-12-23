@@ -18,7 +18,8 @@ from duc_model import pipeline, speech
 PORT = int(os.getenv("DUC_APP_PORT", "8765"))  # tetap, supaya izin mic diingat browser
 URL = f"http://localhost:{PORT}"
 PAGE = Path(__file__).with_name("index.html")
-MODELS = ("tiny", "base", "small")
+DEFAULT_MODEL = "medium"
+MODELS = ("tiny", "base", "small", DEFAULT_MODEL)
 LANGUAGES = ("id", "en")
 LIMIT = 25_000_000
 IDLE_SECONDS = 20
@@ -109,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path != "/transcribe":
             return self.reply(404, {"error": "not found"})
         query = parse_qs(url.query)
-        model = query.get("model", ["base"])[0]
+        model = query.get("model", [DEFAULT_MODEL])[0]
         language = query.get("language", [""])[0] or None
         try:
             size = int(self.headers.get("Content-Length", "0"))

@@ -13,7 +13,7 @@ def transcribe(
     audio: str | PathLike[str] | bytes,
     *,
     language: str | None = None,
-    model: str = "tiny",
+    model: str = speech.DEFAULT_MODEL,
     download: bool = True,
     denoise: bool = False,
     beam_search: bool = False,

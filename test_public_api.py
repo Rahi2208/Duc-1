@@ -20,7 +20,7 @@ class PublicAPITests(unittest.TestCase):
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["raw_transcript"], " Buka Gmail.")
         self.assertEqual(result["clean_text"], "Buka Gmail.")
-        self.assertEqual(stt.call_args.args[1:], ("tiny", "cpu"))
+        self.assertEqual(stt.call_args.args[1:], ("medium", "cpu"))
         self.assertEqual(stt.call_args.kwargs, {"offline": True, "language": "id", "allow_download": False})
         cloud.assert_not_called()
 

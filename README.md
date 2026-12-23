@@ -1,6 +1,6 @@
 # duc-model
 
-DUC v1 menjalankan transkripsi lokal, perapian teks, dan pemrosesan perintah Tutur. Pakai `duc-transcribe` untuk transkrip biasa atau `duc-tutur` untuk sesi yang memahami tujuan ucapan.
+DUC v1 menjalankan transkripsi lokal, perapian teks, dan pemrosesan perintah Tutur. Model CPU default adalah Medium. Untuk memilih model lain, gunakan `--model tiny` di CLI atau `model="tiny"` di Python. Pakai `duc-transcribe` untuk transkrip biasa atau `duc-tutur` untuk sesi yang memahami tujuan ucapan.
 
 ## 1. Instal sekali
 
@@ -75,7 +75,7 @@ duc-transcribe "rekaman.m4a" --language id
 
 Ganti `rekaman.m4a` dengan nama file yang lo simpan. Pakai tanda kutip kalau nama file atau folder punya spasi. Gunakan `--language en` untuk bahasa Inggris, atau hilangkan opsi bahasa untuk deteksi otomatis.
 
-Saat pertama kali dipakai, DUC mengunduh bobot Faster-Whisper Tiny jika cache masih kosong. Setelah bobot tersedia, `--no-download` memakai cache lokal. Audio dan transkrip diproses di komputer.
+Saat pertama kali dipakai, DUC mengunduh bobot Faster-Whisper Medium multilingual (sekitar 1,5 GB) jika cache masih kosong. Setelah bobot tersedia, `--no-download` memakai cache lokal. Audio dan transkrip diproses di komputer.
 
 Output tampil sebagai JSON. Kalau `status` bernilai `ok`, baca `clean_text` untuk hasil rapi atau `raw_transcript` untuk hasil sebelum dirapikan. `review_items` mencatat bagian yang perlu dicek dan `audio_warnings` memuat peringatan kualitas audio.
 

@@ -8,6 +8,7 @@ import requests
 
 from . import formatters as fmt
 from .schedule import schedule
+from .speech import DEFAULT_MODEL
 
 CONTROLS = {"save", "simpan", "cancel", "batal", "undo", "and done", "selesai", "lanjutkan"}
 ORGANIZER = {"agenda", "reminder", "notes", "journal"}
@@ -70,7 +71,7 @@ class Session:
     def resume(self):
         self.paused = False
 
-    def audio(self, audio, *, language=None, model="tiny", download=True, denoise=False,
+    def audio(self, audio, *, language=None, model=DEFAULT_MODEL, download=True, denoise=False,
               glossary=None, beam_search=False, **context):
         from . import transcribe
         if self.paused:
