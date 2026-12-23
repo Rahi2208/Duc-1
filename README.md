@@ -1,14 +1,61 @@
 # duc-model
 
-DUC mengubah **file rekaman yang sudah disimpan** menjadi teks. Alurnya **rekam suara → simpan file → jalankan DUC → baca hasilnya**. Rekam pakai aplikasi Perekam Suara di HP atau komputer. DUC membaca file tersebut dan menjalankan transkripsi serta perapian teks di komputer.
+DUC v1 menjalankan transkripsi lokal, perapian teks, dan pemrosesan perintah Tutur. Pakai `duc-transcribe` untuk transkrip biasa atau `duc-tutur` untuk sesi yang memahami tujuan ucapan.
 
 ## 1. Instal sekali
 
 Siapkan Python 3.11 atau lebih baru, Git, dan FFmpeg. Cek bahwa `python --version`, `git --version`, dan `ffmpeg -version` bisa dijalankan dari terminal. Paket ini diuji dengan Python 3.12.
 
 ```sh
-python -m pip install "duc-model @ git+https://github.com/Rahi2208/Duc-1.git"
+python -m pip install "duc-model @ git+https://github.com/Rahi2208/Duc-1.git@tutur-v1"
 ```
+
+Untuk checkout lokal, jalankan `python -m pip install -e .` di root repo.
+
+## Sesi Tutur
+
+Setiap baris hasil berupa JSON. Coba contoh ini dengan CLI atau ganti `duc-tutur` dengan `python -m duc_model.tutur` di checkout.
+
+```sh
+duc-tutur --text "Type bang gua telat 15 menit, eh 20 menit." --text "Ganti 20 jadi 30" --text "Undo"
+duc-tutur --text "Open Claude new chat and type explain JWT in Go."
+duc-tutur --text "Create note, mungkin pakai Go." --text "Bikin playground. And done." --text "Save"
+duc-tutur --timezone Asia/Jakarta --text "Remind me besok jam 8 pagi buat testing Tutur. Repeat tiap hari selama seminggu. And done."
+duc-tutur --audio rekaman.wav --language mixed --term Hustl --term "GitHub OAuth" --focus chat --denoise
+duc-tutur --mic --focus chat --no-download
+```
+
+Tanpa argumen input, CLI menerima satu transkrip per baris lewat stdin. Untuk mikrofon Linux, FFmpeg harus mendukung PulseAudio. Ketik `pause`, `resume` atau `quit` lalu Enter. Jeda melepaskan mikrofon dan membuang audio yang belum diproses. Tunggu status `paused` sebelum melanjutkan. Setiap potongan dimulai dengan hingga 300 ms audio sebelumnya dan dipisah setelah 700 ms hening. Silero VAD memeriksa suara di tahap STT. Batas lima menit dan 25 MB berlaku per input. Sesi berlanjut sampai ditutup. Suara latar atau jeda panjang di tengah kalimat bisa memengaruhi pemotongan.
+
+```python
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from duc_model import Session
+
+session = Session(now=lambda: datetime.now(ZoneInfo("Asia/Jakarta")))
+first = session.process("Type jangan kirim kode 007", target="draft-A")
+change = session.process("Ganti 007 jadi 008", revision=first["revision"], target="draft-A")
+print(change["output"])
+```
+
+Kirim daftar target dari aplikasi lewat `Session(apps=["Gmail", "Claude", "Kalkulator"])`. Tanpa daftar khusus, engine mengenali sejumlah nama umum termasuk empat aplikasi pilot. Gunakan satu `Session` per pengguna dan proses input secara berurutan. `session.audio(path_atau_bytes, language="mixed", glossary=["Hustl"])` memakai jalur transkripsi yang sama. Hilangkan bahasa untuk deteksi otomatis. Mode mixed meminta Whisper mendeteksi bahasa per segmen. Glosarium adalah petunjuk ejaan. Kualitas pengenalan tetap bergantung pada bobot Whisper. `raw_transcript` menyimpan ucapan asli hasil STT dan `output` berisi hasil mode.
+
+| Mode | Cara memilih dan hasil |
+| --- | --- |
+| Type | `Type`, `ketik` atau `focus="chat"`. Teks biasa dengan tanda baca lisan seperti koma dan paragraf baru. |
+| Prompt | `Prompt` atau `focus="ai"`. Instruksi ringkas atau Markdown dengan tugas, konteks dan batasan. |
+| Rewrite | `Ganti X jadi Y`, `hapus bagian X`, `tambahin X`, `bikin lebih professional`. Kirim `source` untuk seleksi atau gunakan hasil aktif. |
+| Notes | `Create note` atau `catat`. Markdown berisi ringkasan, ide, keputusan, tindakan dan pertanyaan sesuai isi. |
+| Journal | `I want to journal` atau `jurnal`. Narasi dengan tanggal dari awal draft. |
+| Agenda | `Buat agenda`. Daftar acara, tanggal absolut, waktu dan durasi jika ada. Gunakan format 24 jam atau sebut pagi/sore. |
+| Reminder | `Ingatkan` atau `remind me`. Pengingat relatif atau absolut dengan zona waktu, termasuk pengulangan harian, mingguan atau bulanan. |
+| Command | `Open` atau `buka`. Rencana JSON berurutan untuk open_app, open_new_chat dan insert_text. |
+
+`mode="auto"` mendahulukan perintah eksplisit. Gunakan `mode="type"` untuk mendikte kalimat seperti “Buka Gmail” secara literal. Untuk empat mode organizer, ucapkan `and done` agar draft tampil sebagai preview. Revisi dapat diikuti `and done` lagi. `save`, `cancel` dan `undo` menghasilkan permintaan untuk aplikasi. Periksa `status`, `delivery`, target, revisi dan kemampuan aplikasi sebelum menerapkan hasil. DUC perlu mengonfirmasi sendiri hasil eksekusi. Sesi menyimpan hingga sepuluh revisi sebelumnya di memori dan tidak menulis History. Teks tidak dikirim sebagai pesan.
+
+Jika `status` bernilai `clarify`, tampilkan `question`. Audio terpotong di puncak sinyal atau segmen berkeyakinan rendah dapat memicu `delivery=repeat`. Penanda ini heuristik. Tanggal relatif memakai jam awal draft. Nama hari mengacu ke kemunculan berikutnya. Untuk waktu ambigu, gunakan tanggal ISO dan jam 24 jam.
+
+Formatter lokal menggunakan pola bahasa dan kutipan dari sumber. Judul dan ringkasan lokal mengambil bagian awal ucapan. Perubahan gaya lokal terbatas pada padanan kata dan frasa. Untuk transformasi bebas seperti terjemahan, perluasan, dan restrukturisasi, opsi `--classai` atau `Session(classai=True)` mengirim teks dan sumber yang relevan ke ClassAI dengan `CLASSAI_API_KEY` dan model `DUC_CLEAN`. Panggilan bisa memakai kredit. Aturan dan contoh tiap mode ada di `duc_model/modes.json`. Jadwal dan rencana aksi diproses lokal. Validasi struktur dan angka tetap perlu dilengkapi audit makna oleh manusia.
 
 ## 2. Rekam dan simpan file audio
 
@@ -89,4 +136,14 @@ python evaluate.py --offline regression.v1.json
 python -m unittest -v
 ```
 
-`sample.wav` adalah audio sintetis. Untuk membandingkan pengaruh filter suara pada manifest rekaman, ulangi evaluasi dengan `--denoise`. Hasil fixture dan tes otomatis belum mencakup pilot pada rekaman nyata.
+Gunakan manifest JSON berisi array seperti contoh ini. Setiap rekaman harus punya path berbeda. Gunakan data uji terpisah dari data training.
+
+```json
+[
+  {"audio":"pilot/01.wav","condition":"noisy","language":"mixed","heard":"Jangan send kode 007.","clean_text":"Jangan send kode 007.","review_items":[],"entities":["007"],"command":false}
+]
+```
+
+Jalankan `python evaluate.py --offline --compare-noise pilot.json` untuk membandingkan input yang sama dengan dan tanpa filter. `metrics` menghitung WER per kata dan CER per karakter termasuk spasi dan tanda baca setelah casefold. Transkrip kosong dihitung sebagai penghapusan. Field lama `wer` per bahasa hanya menghitung transkrip yang keluar. `entity_accuracy` mengukur proporsi entitas acuan yang muncul utuh. `false_command_rate` menghitung proporsi kasus berlabel `command=false` yang memicu rencana aksi. `mean_seconds` mencakup persiapan audio, STT dan cleanup. Untuk penilaian makna manual, isi `reviewed_output` dengan salinan hasil cleanup yang dinilai dan `faithful` dengan boolean. Nilai kosong berarti belum ada penilaian yang cocok.
+
+`target_met` memerlukan setidaknya 30 rekaman clean dan 60 noisy dengan acuan dan status sukses serta WER noisy awal di atas nol. Targetnya penurunan relatif minimal 20% di kelompok noisy. Hasil audio sintetis hanya untuk pemeriksaan teknis.

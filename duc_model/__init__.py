@@ -4,7 +4,9 @@ from os import PathLike
 
 from . import features, pipeline, speech
 
-__all__ = ["transcribe", "clean_text"]
+from .session import Session
+
+__all__ = ["Session", "transcribe", "clean_text"]
 
 
 def transcribe(
@@ -14,6 +16,7 @@ def transcribe(
     model: str = "tiny",
     download: bool = True,
     denoise: bool = False,
+    glossary: list[str] | None = None,
 ) -> dict:
     """Transcribe one audio file or byte buffer locally on CPU.
 
@@ -26,10 +29,16 @@ def transcribe(
     if not isinstance(model, str) or not model.strip():
         raise ValueError("model must name a Faster-Whisper model or a local model directory")
 
+    hints = {}
+    if glossary:
+        if not isinstance(glossary, list) or not all(isinstance(term, str) and term.strip() for term in glossary):
+            raise ValueError("glossary must be a list of non-empty terms")
+        hints["hotwords"] = ", ".join(glossary)
+
     def recognize(prepared: tuple[str, bytes]):
         return speech.recognize(
             prepared[1], model, "cpu", offline=True, language=language,
-            allow_download=download,
+            allow_download=download, **hints,
         )
 
     return pipeline.run(audio, stt=recognize, offline=True, denoise=denoise)

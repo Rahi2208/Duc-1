@@ -24,11 +24,13 @@ def load_model(name, device, offline=False, *, allow_download=False):
                         compute_type="float16" if device == "cuda" else "int8")
 
 
-def recognize(data, name, device, offline=False, words=False, task="transcribe", language=None, *, allow_download=False):
+def recognize(data, name, device, offline=False, words=False, task="transcribe", language=None, *, allow_download=False, hotwords=None):
     from faster_whisper.audio import decode_audio
     samples = decode_audio(io.BytesIO(data), sampling_rate=16000)
-    segments, _ = load_model(name, device, offline, allow_download=allow_download).transcribe(
-        samples, task=task, language=language, word_timestamps=words, beam_size=1 if offline else 5, condition_on_previous_text=False,
+    segments, info = load_model(name, device, offline, allow_download=allow_download).transcribe(
+        samples, task=task, language=None if language == "mixed" else language,
+        multilingual=language == "mixed", hotwords=hotwords, word_timestamps=words,
+        beam_size=1 if offline else 5, condition_on_previous_text=False,
         vad_filter=True, vad_parameters={"min_speech_duration_ms": 80,
                                          "min_silence_duration_ms": 500})
     parts = []
@@ -42,6 +44,9 @@ def recognize(data, name, device, offline=False, words=False, task="transcribe",
         if not previous <= start < end:
             raise ValueError("segment time")
         parts.append(dict(text=s.text, audio_start_ms=start, audio_end_ms=end))
+        parts[-1]["language"] = getattr(info, "language", language)
+        if getattr(s, "avg_logprob", 0) < -1 or getattr(s, "no_speech_prob", 0) > 0.6:
+            parts[-1]["unclear"] = True
         if words and s.words:
             parts[-1]["words"] = [dict(text=w.word, audio_start_ms=min(round(w.start*1000), limit),
                                       audio_end_ms=min(round(w.end*1000), limit)) for w in s.words]

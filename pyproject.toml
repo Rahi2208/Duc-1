@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "duc-model"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local Whisper transcription and transcript cleanup for duc.v1"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -21,6 +21,7 @@ modal = ["modal>=1.7,<2"]
 speakers = ["sherpa-onnx>=1.12,<3"]
 
 [project.scripts]
+duc-tutur = "duc_model.tutur:main"
 duc-transcribe = "duc_model.cli:main"
 duc-models = "duc_model.local_models:main"
 
@@ -31,4 +32,4 @@ Repository = "https://github.com/Rahi2208/Duc-1"
 packages = ["duc_model"]
 
 [tool.setuptools.package-data]
-duc_model = ["cleanup.v1.txt", "model-catalog.json"]
+duc_model = ["modes.json", "cleanup.v1.txt", "model-catalog.json"]

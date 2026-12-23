@@ -5,20 +5,16 @@ import time
 from collections import defaultdict
 from pathlib import Path
 from duc_model import local_models, pipeline as duc
+from duc_model.metrics import measure, distance, compare_noise, validate_manifest
 
 
 def errors(ref, text):
-    words = text.casefold().split()
-    row = list(range(len(words)+1))
-    for i, token in enumerate(ref.casefold().split(), 1):
-        prev, row = row, [i]
-        for j, word in enumerate(words, 1):
-            row.append(min(prev[j]+1, row[-1]+1, prev[j-1]+(token != word)))
-    return row[-1]
+    return distance(ref.casefold().split(), text.casefold().split())
 
 
 def evaluate(rows, original=False, offline=False, *, local_cleanup=False, denoise=False, local_model=None):
     use_local_cleanup = offline or local_cleanup or local_model is not None
+    rows = list(rows)
     totals = defaultdict(lambda: [0, 0])
     results = []
     for case in rows:
@@ -47,7 +43,7 @@ def evaluate(rows, original=False, offline=False, *, local_cleanup=False, denois
     else:
         model = duc.STT
     return dict(stt=model, device=device, cleanup="local" if use_local_cleanup else duc.CLEAN,
-                original=original, denoise=denoise, results=results,
+                original=original, denoise=denoise, results=results, metrics=measure(rows, results),
                 wer={k:e/n for k,(e,n) in totals.items() if n})
 
 
@@ -57,6 +53,7 @@ if __name__ == "__main__":
     audio = parser.add_mutually_exclusive_group()
     audio.add_argument("--original", action="store_true")
     audio.add_argument("--denoise", action="store_true")
+    audio.add_argument("--compare-noise", action="store_true")
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--model", choices=local_models.MODELS)
     parser.add_argument("--local-cleanup", action="store_true", help="Pakai cleanup lokal dengan mode STT yang dipilih")
@@ -64,8 +61,15 @@ if __name__ == "__main__":
     if not (args.model or args.offline or args.local_cleanup or duc.os.getenv("CLASSAI_API_KEY")):
         parser.error("CLASSAI_API_KEY belum disetel")
     try:
-        report = evaluate(json.loads(Path(args.dataset).read_text()), args.original, args.offline,
+        rows = json.loads(Path(args.dataset).read_text())
+        if args.compare_noise:
+            validate_manifest(rows)
+        report = evaluate(rows, args.original, args.offline,
                           local_cleanup=args.local_cleanup, denoise=args.denoise, local_model=args.model)
-    except (ValueError, OSError) as exc:
+        if args.compare_noise:
+            enhanced = evaluate(rows, offline=args.offline, local_cleanup=args.local_cleanup,
+                                denoise=True, local_model=args.model)
+            report = dict(comparison=compare_noise(rows, report, enhanced), raw=report, enhanced=enhanced)
+    except (KeyError, ValueError, OSError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, ensure_ascii=False, indent=2))

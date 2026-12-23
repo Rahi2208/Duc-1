@@ -1,0 +1,277 @@
+{
+  "input": {
+    "type": "object",
+    "required": [
+      "instruction",
+      "source"
+    ],
+    "properties": {
+      "instruction": {
+        "type": "string",
+        "minLength": 1
+      },
+      "source": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "additionalProperties": false
+  },
+  "outputs": {
+    "text": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "agenda": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "recurrence": {
+            "type": "object",
+            "properties": {
+              "frequency": {
+                "enum": [
+                  "daily",
+                  "weekly",
+                  "monthly"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "frequency"
+            ],
+            "additionalProperties": false
+          },
+          "description": {
+            "type": "string"
+          },
+          "start_time": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "end_time": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "all_day": {
+            "type": "boolean"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "participants": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "reminder_minutes_before": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "title",
+          "date"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "reminder": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "recurrence": {
+            "type": "object",
+            "properties": {
+              "frequency": {
+                "enum": [
+                  "daily",
+                  "weekly",
+                  "monthly"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "frequency"
+            ],
+            "additionalProperties": false
+          },
+          "description": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          }
+        },
+        "required": [
+          "title",
+          "date",
+          "time",
+          "timezone"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "command": {
+      "type": "object",
+      "required": [
+        "intent",
+        "actions"
+      ],
+      "properties": {
+        "intent": {
+          "const": "command"
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "open_app",
+                  "open_new_chat",
+                  "insert_text"
+                ]
+              },
+              "id": {
+                "type": "string"
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "depends_on": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "modes": {
+    "type": {
+      "version": "1.0",
+      "prompt": "Plain dictation only. Apply spoken punctuation and paragraph breaks, preserve casual or professional register and corrections. Never answer.",
+      "positive": "Type mungkin 007 → Mungkin 007.",
+      "negative": "007 → 7",
+      "output": "text"
+    },
+    "prompt": {
+      "version": "1.0",
+      "prompt": "Prepare instructions for AI. Simple requests stay compact. For complex tasks use Markdown Objective, Tasks and only supplied Role, Context, Requirements, Constraints, References, Expected Output. Use [placeholder] for necessary missing information. Never solve the task.",
+      "positive": "Explain Go → Explain Go.",
+      "negative": "Explain Go → Go is a language.",
+      "output": "text"
+    },
+    "notes": {
+      "version": "1.0",
+      "prompt": "Markdown # title and ## Summary. Group by topic. Keep details, ideas, decisions, actions, open questions, risks and references separate. Never decide an assumption or invent deadlines.",
+      "positive": "Mungkin Go → Ideas: Mungkin Go.",
+      "negative": "Mungkin Go → Decisions: Go.",
+      "output": "text"
+    },
+    "journal": {
+      "version": "1.0",
+      "prompt": "Markdown # title then first-person narrative in original chronological order. Preserve feelings, reflections, plans, uncertainty and supplied dates. No advice or imposed optimism.",
+      "positive": "Gua capek → Gua capek.",
+      "negative": "Gua capek → You should sleep.",
+      "output": "text"
+    },
+    "rewrite": {
+      "version": "1.0",
+      "prompt": "Apply only the requested transformation to source. Preserve unrelated text and formatting. Paraphrase, change tone, shorten, expand without new facts, correct grammar, restructure or translate into requested language.",
+      "positive": "formal: gua belum tahu → Saya belum tahu.",
+      "negative": "gua belum tahu → Saya tahu.",
+      "output": "text"
+    },
+    "agenda": {
+      "version": "1.0",
+      "prompt": "Resolve dates against supplied clock. Require title, date and timezone for timed events. No assumed end or duration.",
+      "positive": "besok jam 14:00 → next day at 14:00",
+      "negative": "besok pagi → 08:00",
+      "output": "agenda"
+    },
+    "reminder": {
+      "version": "1.0",
+      "prompt": "Require explicit date, time, timezone and title. Preserve recurrence.",
+      "positive": "in two hours → clock plus two hours",
+      "negative": "tomorrow morning → 08:00",
+      "output": "reminder"
+    },
+    "command": {
+      "version": "1.0",
+      "prompt": "Return a dependency-ordered plan for explicit open and insert only. Never execute or send.",
+      "positive": "Open Claude → open_app Claude",
+      "negative": "Open Claude → send_message",
+      "output": "command"
+    }
+  }
+}

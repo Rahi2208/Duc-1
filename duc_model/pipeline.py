@@ -51,8 +51,9 @@ def prepare(path, original=False, denoise=False):
     if active.size < len(power)*0.3:
         warnings.append("high_silence")
     if denoise:
+        filters = "highpass=f=80,afftdn=nr=8:nf=-35:tn=1,acompressor=threshold=0.15:ratio=2:makeup=1.4"
         pcm = subprocess.run(["ffmpeg", "-v", "error", "-f", "s16le", "-ar", "16000",
-            "-ac", "1", "-i", "pipe:0", "-af", "afftdn=nr=8:nf=-35:tn=1",
+            "-ac", "1", "-i", "pipe:0", "-af", filters,
             "-f", "s16le", "pipe:1"], input=pcm, capture_output=True, check=True, timeout=45).stdout
         if len(pcm) != x.nbytes:
             raise ValueError("denoise timing")
@@ -228,6 +229,13 @@ def run(path, glossary=None, original=False, stt=transcribe, clean=cleanup, *, o
                         for key in ("audio_start_ms", "audio_end_ms"):
                             review[key] = part[key]
                         break
+        if segments and segments[0].get("language"):
+            out["language"] = segments[0]["language"]
+        for part in segments:
+            if part.get("unclear"):
+                result["review_items"].append(dict(kind="unclear_audio", quote=part["text"],
+                    audio_start_ms=part["audio_start_ms"], audio_end_ms=part["audio_end_ms"],
+                    question="Bisa ulangi bagian ini?"))
         out.update(result)
         out["status"] = "ok"
         if target:

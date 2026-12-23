@@ -27,16 +27,24 @@ def render(text, cfg, local=False):
     words = {k.casefold(): v for k, v in cfg["dictionary"].items()}
     pattern = "|".join(map(re.escape, sorted(words, key=len, reverse=True)))
     token = r"[A-Za-zÀ-ÿ]+"
-    correction = rf"\b({token}),?\s+(?:eh|maksud (?:gue|saya|aku)|i mean),?\s+({token})\b"
+    correction = rf"\b({token}),?\s+(?:eh|maksud (?:gua|gue|saya|aku)|i mean),?\s+({token})\b"
     pieces = LITERAL.split(text.strip())
     for i in range(0, len(pieces), 2):
         s = pieces[i]
+        if local and cfg["remove_fillers"]:
+            s = re.sub(r"(?<!\w)(?:eee+|umm+|uhh+|anu,)[, ]+", "", s, flags=re.I)
+            s = re.sub(r"\b(gua|gue|saya|aku|saya mau|i want to|we need to)(?:,? +\1)+\b",
+                       r"\1", s, flags=re.I)
         if local and i == 0 and cfg["remove_fillers"]:
             s = re.sub(r"^(?:(?:e{2,}|umm+|uh+|hmm+)[, ]+)+", "", s, flags=re.I)
         if local and cfg["smart_correction"]:
+            s = re.sub(r"(?<![\w.,])\d+(?:[.,]\d+)?(?: +(menit|jam|hari|kg|km|minutes?|hours?))?,? +"
+                       r"(?:eh|maksud (?:gua|gue|saya)|i mean),? +(\d+(?:[.,]\d+)?)"
+                       r"(?!\d|[.,]\d)(?(1)(?= +\1\b))", r"\2", s, flags=re.I)
+
             def replace(m):
                 a, b = m.groups()
-                if a.lower() in ("jangan", "bukan", "tidak", "not", "never", "dan", "atau"):
+                if a.lower() in ("mungkin", "kayaknya", "belum", "maybe", "jangan", "bukan", "tidak", "not", "never", "dan", "atau"):
                     return m.group()
                 if b.lower() in ("dan", "juga", "and", "atau", "tambah", "jangan", "bukan", "tidak"):
                     return m.group()
