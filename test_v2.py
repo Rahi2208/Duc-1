@@ -7,14 +7,14 @@ from zoneinfo import ZoneInfo
 
 from duc_model import Session
 from duc_model.metrics import compare_noise, measure
-from duc_model.tutur import utterances
+from duc_model.v2 import utterances
 
 
 def now():
     return datetime(2026, 12, 31, 23, 10, tzinfo=ZoneInfo("Asia/Jakarta"))
 
 
-class TuturTests(unittest.TestCase):
+class DucV2Tests(unittest.TestCase):
     def setUp(self):
         self.session = Session(now=now)
         self.run_text = self.session.process
@@ -83,7 +83,7 @@ class TuturTests(unittest.TestCase):
         self.assertTrue(items[1]["all_day"])
 
     def test_reminder(self):
-        text = "Remind me besok jam 8 pagi buat testing noise filtering Tutur. Repeat tiap hari selama seminggu. And done."
+        text = "Remind me besok jam 8 pagi buat testing noise filtering DUC v2. Repeat tiap hari selama seminggu. And done."
         item = self.run_text(text)["output"][0]
         self.assertEqual(item["time"], "08:00")
         self.assertEqual(item["recurrence"], dict(frequency="daily", count=7))
@@ -216,7 +216,7 @@ class TuturTests(unittest.TestCase):
 
     def test_mic_pause_closes_capture_and_resume_reopens(self):
         from threading import Event
-        from duc_model.tutur import listen
+        from duc_model.v2 import listen
 
         paused = Event()
         resumed = Event()
@@ -252,8 +252,8 @@ class TuturTests(unittest.TestCase):
             elif result["status"] == "recording":
                 resumed.set()
 
-        with patch("duc_model.tutur.subprocess.Popen", Recorder), patch("builtins.input", side_effect=controls()), \
-                patch("duc_model.tutur.emit", side_effect=capture):
+        with patch("duc_model.v2.subprocess.Popen", Recorder), patch("builtins.input", side_effect=controls()), \
+                patch("duc_model.v2.emit", side_effect=capture):
             listen(self.session, {})
         self.assertTrue(resumed.is_set())
         self.assertEqual(len(processes), 2)

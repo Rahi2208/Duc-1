@@ -1,4 +1,4 @@
-"""Local transcription and text cleanup for duc.v1."""
+"""Local transcription and text cleanup for duc.v2."""
 
 from os import PathLike
 

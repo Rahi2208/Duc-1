@@ -115,7 +115,7 @@ def notes(text):
 # Known display names. An app plan is still subject to DUC's package and focus checks.
 APPS = ("Claude", "ChatGPT", "Gmail", "WhatsApp", "Google Docs", "Docs", "Excel", "Slack",
         "Telegram", "Google Maps", "YouTube", "Spotify", "Chrome", "Notion", "Instagram",
-        "Google Calendar", "Calendar", "Hustl", "DUC", "Tutur")
+        "Google Calendar", "Calendar", "Hustl", "DUC", "DUC v2")
 
 
 def command(text, apps=APPS):

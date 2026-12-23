@@ -1,28 +1,28 @@
 # duc-model
 
-DUC v1 menjalankan transkripsi lokal, perapian teks, dan pemrosesan perintah Tutur. Model CPU default adalah Medium. Untuk memilih model lain, gunakan `--model tiny` di CLI atau `model="tiny"` di Python. Pakai `duc-transcribe` untuk transkrip biasa atau `duc-tutur` untuk sesi yang memahami tujuan ucapan.
+DUC v2 menjalankan transkripsi lokal, perapian teks, dan pemrosesan perintah suara. Model CPU default adalah Medium. Untuk memilih model lain, gunakan `--model tiny` di CLI atau `model="tiny"` di Python. Pakai `duc-transcribe` untuk transkrip biasa atau `duc-v2` untuk sesi yang memahami tujuan ucapan.
 
 ## 1. Instal sekali
 
 Siapkan Python 3.11 atau lebih baru, Git, dan FFmpeg. Cek bahwa `python --version`, `git --version`, dan `ffmpeg -version` bisa dijalankan dari terminal. Paket ini diuji dengan Python 3.12.
 
 ```sh
-python -m pip install "duc-model @ git+https://github.com/Rahi2208/Duc-1.git@tutur-v1"
+python -m pip install "duc-model @ git+https://github.com/Rahi2208/Duc-1.git@duc-v2"
 ```
 
 Untuk checkout lokal, jalankan `python -m pip install -e .` di root repo.
 
-## Sesi Tutur
+## Sesi DUC v2
 
-Setiap baris hasil berupa JSON. Coba contoh ini dengan CLI atau ganti `duc-tutur` dengan `python -m duc_model.tutur` di checkout.
+Setiap baris hasil berupa JSON. Coba contoh ini dengan CLI atau ganti `duc-v2` dengan `python -m duc_model.v2` di checkout.
 
 ```sh
-duc-tutur --text "Type bang gua telat 15 menit, eh 20 menit." --text "Ganti 20 jadi 30" --text "Undo"
-duc-tutur --text "Open Claude new chat and type explain JWT in Go."
-duc-tutur --text "Create note, mungkin pakai Go." --text "Bikin playground. And done." --text "Save"
-duc-tutur --timezone Asia/Jakarta --text "Remind me besok jam 8 pagi buat testing Tutur. Repeat tiap hari selama seminggu. And done."
-duc-tutur --audio rekaman.wav --language mixed --term Hustl --term "GitHub OAuth" --focus chat --denoise
-duc-tutur --mic --focus chat --no-download
+duc-v2 --text "Type bang gua telat 15 menit, eh 20 menit." --text "Ganti 20 jadi 30" --text "Undo"
+duc-v2 --text "Open Claude new chat and type explain JWT in Go."
+duc-v2 --text "Create note, mungkin pakai Go." --text "Bikin playground. And done." --text "Save"
+duc-v2 --timezone Asia/Jakarta --text "Remind me besok jam 8 pagi buat testing DUC v2. Repeat tiap hari selama seminggu. And done."
+duc-v2 --audio rekaman.wav --language mixed --term Hustl --term "GitHub OAuth" --focus chat --denoise
+duc-v2 --mic --focus chat --no-download
 ```
 
 Tanpa argumen input, CLI menerima satu transkrip per baris lewat stdin. Untuk mikrofon Linux, FFmpeg harus mendukung PulseAudio. Ketik `pause`, `resume` atau `quit` lalu Enter. Jeda melepaskan mikrofon dan membuang audio yang belum diproses. Tunggu status `paused` sebelum melanjutkan. Setiap potongan dimulai dengan hingga 300 ms audio sebelumnya dan dipisah setelah 700 ms hening. Silero VAD memeriksa suara di tahap STT. Batas lima menit dan 25 MB berlaku per input. Sesi berlanjut sampai ditutup. Suara latar atau jeda panjang di tengah kalimat bisa memengaruhi pemotongan.
@@ -141,7 +141,7 @@ DUC_STT=base python evaluate.py --offline --language labels ../duc-app/dataset
 
 `metrics.paired` membandingkan WER transkrip lama (`model_raw`) dan transkrip sekarang hanya di klip yang punya kedua acuan teks dan transkrip lama. Kegagalan baru tetap dihitung sebagai penghapusan. Periksa `word_errors` dan `prior_word_errors` per klip. Untuk mengukur generalisasi, pakai rekaman yang tidak ikut training.
 
-Opsi eksperimen `--beam-search` pada `evaluate.py`, `duc-transcribe` dan `duc-tutur` memakai beam size 3 dengan suhu nol. Di Python gunakan `beam_search=True`. Hasil bisa lebih buruk di klip pendek. Sesi Tutur meminta pengguna mengulang jika deteksi otomatis memilih bahasa di luar Indonesia dan Inggris atau menemukan pengulangan mencurigakan. Transkrip mentah tetap tersedia.
+Opsi eksperimen `--beam-search` pada `evaluate.py`, `duc-transcribe` dan `duc-v2` memakai beam size 3 dengan suhu nol. Di Python gunakan `beam_search=True`. Hasil bisa lebih buruk di klip pendek. Sesi DUC v2 meminta pengguna mengulang jika deteksi otomatis memilih bahasa di luar Indonesia dan Inggris atau menemukan pengulangan mencurigakan. Transkrip mentah tetap tersedia.
 
 ## Evaluasi repo
 

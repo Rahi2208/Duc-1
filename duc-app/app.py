@@ -31,7 +31,7 @@ last_seen = time.monotonic()
 
 
 def transcribe(audio, model, language):
-    """Alur DUC v1 dengan setelan yang sama, tapi STT mengembalikan teks saja.
+    """Alur DUC v2 dengan setelan yang sama, tapi STT mengembalikan teks saja.
 
     duc_model.transcribe menolak seluruh hasil kalau Whisper membulatkan waktu
     akhir segmen melewati panjang audio. Itu sering terjadi pada rekaman yang

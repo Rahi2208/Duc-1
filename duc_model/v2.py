@@ -1,4 +1,4 @@
-"""Tutur CLI and local continuous recording with pause/resume."""
+"""DUC v2 CLI and local continuous recording with pause/resume."""
 import argparse
 from collections import deque
 from datetime import datetime
@@ -134,7 +134,7 @@ def listen(session, options):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="DUC V1 • Tutur")
+    parser = argparse.ArgumentParser(description="DUC v2")
     inputs = parser.add_mutually_exclusive_group()
     inputs.add_argument("--text", action="append", help="Repeat to continue the same session.")
     inputs.add_argument("--audio", action="append")

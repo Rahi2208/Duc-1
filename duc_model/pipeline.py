@@ -192,7 +192,7 @@ def run(path, glossary=None, original=False, stt=transcribe, clean=cleanup, *, o
         runtime_paths = local_models.runtime(local_model)
         offline = True
     cfg = cfg or features.DEFAULT
-    out = dict(model="duc.v1", status="invalid_audio", raw_transcript=None,
+    out = dict(model="duc.v2", status="invalid_audio", raw_transcript=None,
                clean_text=None, review_items=[], audio_warnings=[])
     try:
         audio, warnings = prepare(path, original, denoise)

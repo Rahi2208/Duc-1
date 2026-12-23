@@ -1,6 +1,6 @@
 # DUC App
 
-Dikte lokal pakai model DUC v1. Klik mic atau tekan Spasi untuk merekam, klik lagi untuk pause. Setiap pause, raw transcript dan clean transcript muncul di bawah.
+Dikte lokal pakai model DUC v2. Klik mic atau tekan Spasi untuk merekam, klik lagi untuk pause. Setiap pause, raw transcript dan clean transcript muncul di bawah.
 
 Buka **DUC** dari menu aplikasi, atau:
 
