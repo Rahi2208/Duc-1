@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DUC</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f4f6f5, #141917);
+    --ink: light-dark(#17211d, #e8eeeb);
+    --soft: light-dark(#5a6762, #97a49f);
+    --line: light-dark(#d5dcd9, #2c3532);
+    --mic: light-dark(#17211d, #e8eeeb);
+    --on-mic: light-dark(#fff, #141917);
+    --rec: #d5392f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100dvh; display: grid; grid-template-rows: auto 1fr auto 2fr;
+    background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif;
+  }
+  header, #output { width: 100%; max-width: 680px; margin: 0 auto; padding: 16px 20px; }
+  header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  header strong { margin-right: auto; letter-spacing: .04em; }
+  select, .plain {
+    font: inherit; font-size: 14px; color: var(--ink); background: transparent;
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer;
+  }
+  select option { background: var(--bg); }
+  :disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid var(--rec); outline-offset: 3px; }
+  main { grid-row: 3; display: grid; justify-items: center; gap: 36px; padding: 8px 20px; }
+  #mic {
+    --level: 0; width: 128px; height: 128px; border: 0; border-radius: 50%;
+    background: var(--mic); color: var(--on-mic); cursor: pointer; display: grid; place-items: center;
+  }
+  #mic svg { width: 48px; height: 48px; }
+  #mic .pause { display: none; }
+  .recording #mic {
+    background: var(--rec); color: #fff;
+    box-shadow: 0 0 0 calc(4px + var(--level) * 28px) color-mix(in srgb, var(--rec) 22%, transparent);
+  }
+  .recording #mic .pause { display: block; }
+  .recording #mic .mic { display: none; }
+  #status { margin: 0; min-height: 24px; color: var(--soft); text-align: center; font-variant-numeric: tabular-nums; }
+  #output { min-height: 0; grid-row: 4; display: flex; flex-direction: column; gap: 10px; }
+  #lines { flex: 1; overflow-y: auto; font-size: 19px; }
+  #lines p { margin: 0 0 10px; overflow-wrap: anywhere; }
+  .entry { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .entry:last-child { border: 0; margin: 0; }
+  .entry h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--soft); }
+  #lines .raw { font-size: 16px; color: var(--soft); }
+  #lines .clean { margin: 0; }
+  #lines .note { color: var(--soft); font-size: 15px; }
+  #lines .note button { margin-left: 8px; }
+  #actions { display: flex; gap: 8px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<header>
+  <strong>DUC</strong>
+  <select id="language" aria-label="Bahasa">
+    <option value="id">Indonesia</option>
+    <option value="en">English</option>
+    <option value="">Otomatis</option>
+  </select>
+  <select id="model" aria-label="Model">
+    <option value="tiny">Tiny, paling cepat</option>
+    <option value="base" selected>Base, seimbang</option>
+    <option value="small">Small, paling akurat</option>
+  </select>
+</header>
+<main>
+  <button id="mic" aria-label="Mulai rekam">
+    <svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+    <svg class="pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+  </button>
+  <p id="status" role="status"></p>
+</main>
+<section id="output" aria-label="Transkrip">
+  <div id="lines" aria-live="polite"></div>
+  <div id="actions">
+    <button class="plain" id="clear">Hapus semua</button>
+    <button class="plain" id="copy-raw">Salin raw</button>
+    <button class="plain" id="copy-clean">Salin clean</button>
+  </div>
+</section>
+<script>
+const $ = id => document.getElementById(id);
+const MAX_SECONDS = 290; // DUC menerima maksimal 300 detik per rekaman
+const IDLE = "Klik mic atau tekan Spasi";
+let state = "idle", recorder, timer, pending = 0, queue = Promise.resolve();
+// Versi lama menyimpan teks clean saja sebagai string.
+let lines = JSON.parse(localStorage.getItem("duc-lines") || "[]")
+  .map(line => typeof line === "string" ? { clean: line } : line);
+
+for (const id of ["language", "model"]) {
+  const saved = localStorage.getItem("duc-" + id);
+  if (saved !== null) $(id).value = saved;
+  $(id).onchange = () => localStorage.setItem("duc-" + id, $(id).value);
+}
+
+function save() {
+  localStorage.setItem("duc-lines", JSON.stringify(lines));
+  $("copy-clean").disabled = !lines.length;
+  $("copy-raw").disabled = !lines.some(line => line.raw);
+  $("clear").disabled = !lines.length || pending > 0;
+}
+function say(text) { $("status").textContent = text; }
+function rest(text) {
+  if (state === "idle") say(pending ? "Lagi nulis…" : text || IDLE);
+}
+function note() {
+  const p = document.createElement("p");
+  p.className = "note";
+  $("lines").append(p);
+  return p;
+}
+function entry(line) {
+  const div = document.createElement("div");
+  div.className = "entry";
+  div.line = line;
+  for (const [key, title] of [["raw", "Raw transcript"], ["clean", "Clean transcript"]]) {
+    if (!line[key]) continue;
+    const h = document.createElement("h2"), p = document.createElement("p");
+    h.textContent = title;
+    p.className = key;
+    p.textContent = line[key];
+    div.append(h, p);
+  }
+  return div;
+}
+
+async function start() {
+  state = "starting";
+  say("Nyalain mic…");
+  let stream, meter;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recorder = new MediaRecorder(stream);
+    const chunks = [];
+    recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+    recorder.onstop = () => {
+      clearInterval(timer);
+      stream.getTracks().forEach(t => t.stop());
+      meter?.close();
+      state = "idle";
+      document.body.classList.remove("recording");
+      $("mic").setAttribute("aria-label", "Lanjut rekam");
+      send(new Blob(chunks, { type: recorder.mimeType }));
+    };
+    meter = new AudioContext();
+    const analyser = meter.createAnalyser();
+    meter.createMediaStreamSource(stream).connect(analyser);
+    const wave = new Float32Array(analyser.fftSize);
+    recorder.start();
+    const began = performance.now();
+    state = "recording";
+    document.body.classList.add("recording");
+    $("mic").setAttribute("aria-label", "Pause");
+    const tick = () => {
+      analyser.getFloatTimeDomainData(wave);
+      const rms = Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length);
+      $("mic").style.setProperty("--level", Math.min(1, rms * 6).toFixed(2));
+      const s = Math.floor((performance.now() - began) / 1000);
+      say(`Merekam ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
+      if (s >= MAX_SECONDS) pause();
+    };
+    tick();
+    timer = setInterval(tick, 100);
+  } catch (error) {
+    stream?.getTracks().forEach(t => t.stop());
+    state = "idle";
+    say(error.name === "NotAllowedError" ? "Mic diblokir. Izinkan mic untuk localhost di browser."
+      : error.name === "NotFoundError" ? "Mic nggak ketemu." : "Mic nggak bisa dipakai: " + error.message);
+  }
+}
+function pause() {
+  if (state !== "recording") return;
+  state = "stopping";
+  recorder.stop();
+}
+function toggle() {
+  if (state === "idle") start();
+  else pause();
+}
+
+function send(blob, p = note()) {
+  const query = new URLSearchParams({ model: $("model").value, language: $("language").value });
+  p.textContent = "Lagi nulis…";
+  p.scrollIntoView({ block: "end" });
+  pending++;
+  save(); rest();
+  queue = queue.then(async () => {
+    let message;
+    try {
+      const response = await fetch("/transcribe?" + query, { method: "POST", body: blob });
+      if (!response.ok) throw new Error(response.status);
+      const result = await response.json();
+      if (result.status === "ok") {
+        const done = entry({ raw: result.raw_transcript.trim(), clean: result.clean_text });
+        p.replaceWith(done);
+        p = done;
+        lines = [...$("lines").children].map(el => el.line).filter(Boolean);
+      } else if (result.status === "no_speech") {
+        p.remove();
+        message = "Nggak kedengeran suara. Coba lagi.";
+      } else throw new Error(result.status);
+    } catch (error) {
+      p.textContent = `Gagal ditulis (${error.message}).`;
+      const retry = document.createElement("button");
+      retry.className = "plain";
+      retry.textContent = "Coba lagi";
+      retry.onclick = () => send(blob, p);
+      p.append(retry);
+    }
+    pending--;
+    p.scrollIntoView({ block: "end" });
+    save(); rest(message);
+  });
+}
+
+$("mic").onclick = toggle;
+document.addEventListener("keydown", e => {
+  if (e.code !== "Space" || e.repeat || e.target.closest("button, select")) return;
+  e.preventDefault();
+  toggle();
+});
+for (const key of ["raw", "clean"]) {
+  const button = $("copy-" + key);
+  button.onclick = async () => {
+    await navigator.clipboard.writeText(lines.map(line => line[key]).filter(Boolean).join("\n"));
+    button.textContent = "Tersalin";
+    setTimeout(() => button.textContent = "Salin " + key, 1500);
+  };
+}
+$("clear").onclick = () => {
+  if (!confirm("Hapus semua transkrip?")) return;
+  lines = [];
+  $("lines").replaceChildren();
+  save(); rest();
+};
+
+$("lines").append(...lines.map(entry));
+$("lines").lastElementChild?.scrollIntoView({ block: "end" });
+save(); rest();
+new EventSource("/alive");
+</script>
+</body>
+</html>
