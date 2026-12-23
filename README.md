@@ -128,6 +128,21 @@ python duc.py sample.wav --model turbo
 
 Jalankan baris terakhir dari checkout repo. Ganti `turbo` dengan `large` untuk memakai Large-v3 Q5. Bobot diverifikasi sesuai katalog dan disimpan di cache DUC. Set `DUC_MODELS_DIR` untuk memakai direktori bobot tertentu.
 
+## Uji akurasi dari DUC App
+
+Di checkout repo, pilih folder yang berisi pasangan audio dan label JSON hasil koreksi. Contoh berikut memakai cache lokal dan petunjuk bahasa per rekaman.
+
+```sh
+python evaluate.py --offline --language labels ../duc-app/dataset
+DUC_STT=base python evaluate.py --offline --language labels ../duc-app/dataset
+```
+
+`--language labels` memakai nilai id, en atau mixed dari setiap label. Bahasa kosong atau tidak dikenal memakai deteksi otomatis. Hilangkan opsi ini untuk mengukur deteksi otomatis di semua rekaman. Bandingkan model dengan opsi bahasa yang sama. Label lokal dari formulir koreksi DUC App dianggap sudah diperiksa. Rekaman dari web atau Netlify perlu `raw_checked: true` sesudah mencocokkan `heard` dengan audio. Label yang belum diperiksa masuk hitungan `skipped_unreviewed`.
+
+`metrics.paired` membandingkan WER transkrip lama (`model_raw`) dan transkrip sekarang hanya di klip yang punya kedua acuan teks dan transkrip lama. Kegagalan baru tetap dihitung sebagai penghapusan. Periksa `word_errors` dan `prior_word_errors` per klip. Untuk mengukur generalisasi, pakai rekaman yang tidak ikut training.
+
+Opsi eksperimen `--beam-search` pada `evaluate.py`, `duc-transcribe` dan `duc-tutur` memakai beam size 3 dengan suhu nol. Di Python gunakan `beam_search=True`. Hasil bisa lebih buruk di klip pendek. Sesi Tutur meminta pengguna mengulang jika deteksi otomatis memilih bahasa di luar Indonesia dan Inggris atau menemukan pengulangan mencurigakan. Transkrip mentah tetap tersedia.
+
 ## Evaluasi repo
 
 ```sh

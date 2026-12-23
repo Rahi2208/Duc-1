@@ -16,6 +16,7 @@ def transcribe(
     model: str = "tiny",
     download: bool = True,
     denoise: bool = False,
+    beam_search: bool = False,
     glossary: list[str] | None = None,
 ) -> dict:
     """Transcribe one audio file or byte buffer locally on CPU.
@@ -30,6 +31,8 @@ def transcribe(
         raise ValueError("model must name a Faster-Whisper model or a local model directory")
 
     hints = {}
+    if beam_search:
+        hints["beam_search"] = True
     if glossary:
         if not isinstance(glossary, list) or not all(isinstance(term, str) and term.strip() for term in glossary):
             raise ValueError("glossary must be a list of non-empty terms")

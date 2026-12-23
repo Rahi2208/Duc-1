@@ -44,7 +44,8 @@ def measure(rows, results):
             matches += bool(re.search(r"(?<!\w)" + re.escape(entity.casefold()) + r"(?!\w)", raw))
         if case.get("command") is False:
             negatives += 1
-            if out["status"] == "ok" and not out["review_items"] and "clipping" not in out["audio_warnings"]:
+            if (out["status"] == "ok" and not out["review_items"] and "clipping" not in out["audio_warnings"]
+                    and out.get("language") in (None, "id", "en")):
                 false_commands += Session().process(raw).get("delivery") == "plan"
         # Human judgements are valid only for the exact output reviewed.
         if case.get("reviewed_output") == out["clean_text"] and out["clean_text"] and type(case.get("faithful")) is bool:

@@ -70,14 +70,19 @@ class Session:
     def resume(self):
         self.paused = False
 
-    def audio(self, audio, *, language=None, model="tiny", download=True, denoise=False, glossary=None, **context):
+    def audio(self, audio, *, language=None, model="tiny", download=True, denoise=False,
+              glossary=None, beam_search=False, **context):
         from . import transcribe
         if self.paused:
             return {"status": "paused"}
         epoch = self.epoch
-        result = transcribe(audio, language=language, model=model, download=download, denoise=denoise, glossary=glossary)
+        result = transcribe(audio, language=language, model=model, download=download,
+                            denoise=denoise, glossary=glossary, beam_search=beam_search)
         if self.paused or epoch != self.epoch:
             return {"status": "paused"}
+        if language in (None, "mixed") and result.get("language") not in (None, "id", "en"):
+            result["review_items"].append(dict(kind="uncertain_term",
+                                                question="Bahasa kurang jelas. Ulangi dalam bahasa Indonesia atau Inggris."))
         if result["status"] != "ok" or result["review_items"] or "clipping" in result["audio_warnings"]:
             self.seq += 1
             return dict(result, question="Bisa ulangi lebih jelas?", delivery="repeat",

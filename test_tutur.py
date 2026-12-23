@@ -258,3 +258,40 @@ class TuturTests(unittest.TestCase):
         self.assertTrue(resumed.is_set())
         self.assertEqual(len(processes), 2)
         self.assertTrue(all(p.closed.is_set() for p in processes))
+
+    def test_suspect_stt(self):
+        from duc_model.speech import suspicious_repeat
+        self.assertTrue(suspicious_repeat("Mereka-mereka-mereka."))
+        self.assertTrue(suspicious_repeat("Jangan Kevin Kevin, Kevin, Kevin."))
+        self.assertFalse(suspicious_repeat("Anak-anak belum pulang."))
+        with patch("duc_model.transcribe", return_value=dict(status="ok", language="ru", raw_transcript="Open Gmail",
+                  audio_warnings=[], review_items=[])):
+            result = self.session.audio(b"test")
+        self.assertEqual(result["delivery"], "repeat")
+        self.assertNotIn("output", result)
+
+    def test_app_dataset(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from evaluate import read_dataset, evaluate
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "a.webm").touch()
+            clip = dict(audio="a.webm", language="id", heard="jangan kirim", clean_text="Jangan kirim.",
+                        model_raw="kirim")
+            (root / "a.json").write_text(json.dumps(clip))
+            (root / "b.json").write_text(json.dumps(dict(clip, raw_checked=False)))
+            (root / "c.json").write_text(json.dumps(dict(clip, source="web")))
+            rows, skipped = read_dataset(root)
+            self.assertEqual(skipped, 2)
+            with patch("evaluate.transcribe", return_value=dict(status="ok", raw_transcript="jangan kirim",
+                       clean_text="Jangan kirim.", review_items=[])) as stt:
+                report = evaluate(rows, offline=True, language="labels", beam_search=True)
+            self.assertEqual(stt.call_args.kwargs["language"], "id")
+            self.assertTrue(stt.call_args.kwargs["beam_search"])
+            self.assertFalse(stt.call_args.kwargs["download"])
+            self.assertEqual(report["metrics"]["paired"], dict(count=1, previous_wer=0.5, current_wer=0))
+            (root / "a.json").write_text(json.dumps(dict(clip, audio="../other.wav")))
+            with self.assertRaises(ValueError):
+                read_dataset(root)

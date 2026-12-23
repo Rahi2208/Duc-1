@@ -2,6 +2,7 @@
 from functools import lru_cache
 import io
 import math
+import re
 from pathlib import Path
 
 
@@ -24,13 +25,30 @@ def load_model(name, device, offline=False, *, allow_download=False):
                         compute_type="float16" if device == "cuda" else "int8")
 
 
-def recognize(data, name, device, offline=False, words=False, task="transcribe", language=None, *, allow_download=False, hotwords=None):
+def suspicious_repeat(text):
+    """Flag short decoder loops without deleting intentional repetitions."""
+    if re.search(r"\b(\w+)(?:-\1){2,}\b", text, re.I):
+        return True
+    tokens = re.findall(r"\w+", text.casefold())
+    for size in (1, 2, 3):
+        for start in range(len(tokens) - size * 4 + 1):
+            phrase = tokens[start:start + size]
+            if tokens[start:start + size * 4] == phrase * 4:
+                return True
+    return False
+
+
+def recognize(data, name, device, offline=False, words=False, task="transcribe", language=None, *,
+              allow_download=False, hotwords=None, beam_search=False):
     from faster_whisper.audio import decode_audio
     samples = decode_audio(io.BytesIO(data), sampling_rate=16000)
+    decoding = {"beam_size": 1 if offline else 5}
+    if beam_search:
+        decoding = {"beam_size": 3, "temperature": 0.0}
     segments, info = load_model(name, device, offline, allow_download=allow_download).transcribe(
         samples, task=task, language=None if language == "mixed" else language,
         multilingual=language == "mixed", hotwords=hotwords, word_timestamps=words,
-        beam_size=1 if offline else 5, condition_on_previous_text=False,
+        condition_on_previous_text=False, **decoding,
         vad_filter=True, vad_parameters={"min_speech_duration_ms": 80,
                                          "min_silence_duration_ms": 500})
     parts = []
@@ -45,7 +63,8 @@ def recognize(data, name, device, offline=False, words=False, task="transcribe",
             raise ValueError("segment time")
         parts.append(dict(text=s.text, audio_start_ms=start, audio_end_ms=end))
         parts[-1]["language"] = getattr(info, "language", language)
-        if getattr(s, "avg_logprob", 0) < -1 or getattr(s, "no_speech_prob", 0) > 0.6:
+        if (getattr(s, "avg_logprob", 0) < -1 or getattr(s, "no_speech_prob", 0) > 0.6
+                or suspicious_repeat(s.text)):
             parts[-1]["unclear"] = True
         if words and s.words:
             parts[-1]["words"] = [dict(text=w.word, audio_start_ms=min(round(w.start*1000), limit),

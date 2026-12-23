@@ -143,6 +143,7 @@ def main():
     parser.add_argument("--source", help="Selected text for a rewrite")
     parser.add_argument("--timezone", type=ZoneInfo)
     parser.add_argument("--language", choices=["id", "en", "mixed"])
+    parser.add_argument("--beam-search", action="store_true", help="Try three decoding candidates at temperature zero.")
     parser.add_argument("--denoise", action="store_true")
     parser.add_argument("--term", action="append", help="Repeatable name or technical term hint.")
     parser.add_argument("--model", default="tiny")
@@ -151,7 +152,7 @@ def main():
     args = parser.parse_args()
     session = Session(now=(lambda: datetime.now(args.timezone)) if args.timezone else None, classai=args.classai)
     context = dict(mode=args.mode, focus=args.focus, source=args.source)
-    options = dict(model=args.model, download=not args.no_download, denoise=args.denoise,
+    options = dict(model=args.model, download=not args.no_download, denoise=args.denoise, beam_search=args.beam_search,
                    language=args.language, glossary=args.term, **context)
     if args.mic:
         listen(session, options)
